@@ -1,0 +1,35 @@
+{
+  pkgs ? (
+    let
+      inherit (builtins) fetchTree fromJSON readFile;
+      inherit ((fromJSON (readFile ./flake.lock)).nodes) nixpkgs gomod2nix;
+    in
+    import (fetchTree nixpkgs.locked) {
+      overlays = [
+        (import "${fetchTree gomod2nix.locked}/overlay.nix")
+      ];
+    }
+  ),
+  buildGoApplication ? pkgs.buildGoApplication,
+}:
+
+buildGoApplication {
+  pname = "wharf";
+  version = "0.0.1";
+  pwd = ./.;
+  src = pkgs.lib.fileset.toSource {
+    root = ./.;
+    fileset = pkgs.lib.fileset.fileFilter (
+      file:
+      (file.hasExt "go" && !pkgs.lib.hasSuffix "_test.go" file.name)
+      || builtins.elem file.name [
+        "go.mod"
+        "go.sum"
+      ]
+    ) ./.;
+  };
+
+  meta = {
+    mainProgram = "wharf";
+  };
+}
