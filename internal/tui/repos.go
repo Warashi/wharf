@@ -55,7 +55,7 @@ func (m Model) reposCmd() tea.Cmd {
 			return reposMsg{repos: nil, err: err}
 		}
 
-		repos := strings.Fields(string(out))
+		repos := slices.DeleteFunc(strings.Split(string(out), "\n"), func(repo string) bool { return repo == "" })
 		slices.Sort(repos)
 
 		return reposMsg{repos: repos, err: nil}

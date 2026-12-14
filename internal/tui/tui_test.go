@@ -887,3 +887,39 @@ func TestFitsTheHelpOfEveryViewIn80Columns(t *testing.T) {
 		model = settle(model.Update(key))
 	}
 }
+
+func TestLeavesOutOfPullRequestsWhatFailedToBeTaken(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "failing")
+	fix.input = "w\n\n"
+	model := settle(fix.start().Update(letter("t")))
+
+	cwd, _ := os.Getwd()
+	wit := filepath.Join(filepath.Dir(fix.log), "wit-failing")
+	want := fix.owners[0] + "|git-wit add failing\n" + cwd + "|handoff take --repo " + wit + " failing\n"
+
+	if got := fix.calls(); got != want {
+		t.Errorf("calls = %q, want %q", got, want)
+	}
+
+	if got := screen(model); !strings.Contains(got, "take failing: exit status 3") {
+		t.Errorf("screen = %q, want the failure", got)
+	}
+}
+
+func TestListsRepositoriesWithSpacesInTheirPaths(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "topic")
+	spaced := filepath.Join(filepath.Dir(fix.log), "with space")
+	fix.setRepos(spaced)
+
+	model := fix.start()
+	model = settle(model.Update(tab))
+	model = settle(model.Update(tab))
+
+	if got := screen(model); !strings.Contains(got, spaced) {
+		t.Errorf("screen = %q, want %q", got, spaced)
+	}
+}
