@@ -53,7 +53,7 @@ func run(ctx context.Context) error {
 	//nolint:wrapcheck // Run says what failed
 	return tui.Run(ctx, tui.Options{
 		Chelly: chelly, GH: "gh", Ghq: "ghq", GitWit: "git-wit", Git: "git", Repo: startRepo(ctx),
-		Profiles: nil, Workspaces: nil, Exec: nil,
+		Profiles: configNames(ctx, "profiles"), Workspaces: configNames(ctx, "workspaces"), Exec: nil,
 		StartAgent: func() ([]string, error) {
 			env, stop, err := agent.Start(ctx, chelly)
 			if err == nil {
@@ -63,6 +63,31 @@ func run(ctx context.Context) error {
 			return env, err
 		},
 	})
+}
+
+// configNames returns the names of the profiles or workspaces of chelly;
+// none when chelly cannot tell, so that a session starts with the defaults.
+func configNames(ctx context.Context, key string) []string {
+	out, err := exec.CommandContext(ctx, chelly, "config", "get", key).Output() //nolint:gosec // the keys above
+	if err != nil {
+		return nil
+	}
+
+	return names(string(out))
+}
+
+// names splits the output of chelly config get. The default profile is
+// what a session starts with when none is chosen, so it is left out.
+func names(out string) []string {
+	var names []string
+
+	for name := range strings.SplitSeq(strings.TrimSpace(out), ",") {
+		if name != "" && name != "default" {
+			names = append(names, name)
+		}
+	}
+
+	return names
 }
 
 // startRepo returns the repository the screen starts in, or "" outside one.
