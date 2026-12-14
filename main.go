@@ -26,11 +26,14 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/Warashi/wharf/internal/agent"
 	"github.com/Warashi/wharf/internal/tui"
 	"golang.org/x/term"
 )
 
 var errNoTerminal = errors.New("wharf needs a terminal on stdin and stdout")
+
+const chelly = "chelly"
 
 func main() {
 	if err := run(context.Background()); err != nil {
@@ -44,10 +47,21 @@ func run(ctx context.Context) error {
 		return errNoTerminal
 	}
 
+	stopAgent := func() {}
+	defer func() { stopAgent() }()
+
 	//nolint:wrapcheck // Run says what failed
 	return tui.Run(ctx, tui.Options{
-		Chelly: "chelly", GH: "gh", Ghq: "ghq", GitWit: "git-wit", Git: "git", Repo: startRepo(ctx),
-		Profiles: nil, Workspaces: nil, Exec: nil, StartAgent: nil,
+		Chelly: chelly, GH: "gh", Ghq: "ghq", GitWit: "git-wit", Git: "git", Repo: startRepo(ctx),
+		Profiles: nil, Workspaces: nil, Exec: nil,
+		StartAgent: func() ([]string, error) {
+			env, stop, err := agent.Start(ctx, chelly)
+			if err == nil {
+				stopAgent = stop
+			}
+
+			return env, err
+		},
 	})
 }
 

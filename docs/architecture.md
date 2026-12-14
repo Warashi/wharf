@@ -9,6 +9,7 @@
 | Package        | Responsibility                                                              |
 |----------------|-----------------------------------------------------------------------------|
 | `internal/tui` | The full-screen view, which runs ghq, git-wit, chelly, git, and gh for each operation |
+| `internal/agent` | Holding `chelly handoff agent` while wharf runs; its stdin is a pipe from wharf, so it ends however wharf exits |
 
 ## The screen
 

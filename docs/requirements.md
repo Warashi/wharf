@@ -11,6 +11,9 @@ A full-screen view of the handoffs of `chelly handoff list --all --json` by name
 
 ### Handoffs
 
+Before the first list, wharf starts `chelly handoff agent` and gives its container to every `chelly handoff` command it runs, not to `chelly run`; the agent ends with wharf. When it fails to start, the reason is shown and each command starts its own; a list that fails with it is read again without it, and the commands after that start their own.
+
+
 On names and clones, with `--repo` for each repository shown:
 
 - `f` fetches, shows `log -p`, and offers to `take`, going on when a repository fails; `l` and `t` start from log and take
