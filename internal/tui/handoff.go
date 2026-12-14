@@ -231,8 +231,59 @@ func take(selected row) script {
 		onto = append(onto, currentBranch(owner)+" of "+owner)
 	}
 
-	return ask("take "+selected.name+" onto "+strings.Join(onto, ", "),
-		"including commits that failed the check", "take", selected)
+	question := "take " + selected.name + " onto " + strings.Join(onto, ", ") +
+		"? [y/N, f: --force including commits that failed the check, w: into new worktrees, W: w with --force]"
+
+	return func(term *session) error {
+		var force []string
+
+		switch term.ask(question) {
+		case "y":
+		case "f":
+			force = []string{"--force"}
+		case "w":
+			return term.takeIntoWits(selected, nil)
+		case "W":
+			return term.takeIntoWits(selected, []string{"--force"})
+		default:
+			return errDeclined
+		}
+
+		return term.chelly("", slices.Concat([]string{handoffCommand, "take"}, selected.target, force)...)
+	}
+}
+
+// takeIntoWits takes the commits into a new worktree of each repository,
+// named after the handoff, and offers to push each and create a pull
+// request. A repository that fails is left out and the others go on.
+func (s *session) takeIntoWits(selected row, force []string) error {
+	var (
+		errs []error
+		wits []string
+	)
+
+	for _, owner := range selected.owners {
+		path, err := s.addWit(owner, selected.name)
+		if err == nil {
+			err = s.chelly("", slices.Concat([]string{handoffCommand, "take", repoFlag, path, selected.name}, force)...)
+		}
+
+		if err != nil {
+			errs = append(errs, err)
+
+			continue
+		}
+
+		wits = append(wits, path)
+	}
+
+	for _, path := range wits {
+		if s.ask("push "+path+" and create a pull request? [y/N]") == "y" {
+			errs = append(errs, s.pullRequest(path, selected.name))
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 func remove(selected row) script {

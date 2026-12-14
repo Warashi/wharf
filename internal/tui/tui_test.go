@@ -792,6 +792,28 @@ func TestGetsARepositoryWithGhq(t *testing.T) {
 	}
 }
 
+func TestTakesIntoNewWorktreesAndCreatesPullRequests(t *testing.T) {
+	t.Parallel()
+
+	for answer, force := range map[string]string{"w": "", "W": " --force"} {
+		fix := newFixture(t, "topic")
+		fix.input = answer + "\ny\n\n\n"
+		settle(fix.start().Update(letter("t")))
+
+		cwd, _ := os.Getwd()
+		wit := filepath.Join(filepath.Dir(fix.log), "wit-topic")
+		want := fix.owners[0] + "|git-wit add topic\n" +
+			cwd + "|handoff take --repo " + wit + " topic" + force + "\n" +
+			wit + "|git switch -c topic\n" +
+			wit + "|git push -u origin topic\n" +
+			wit + "|gh pr create\n"
+
+		if got := fix.calls(); got != want {
+			t.Errorf("%s: calls = %q, want %q", answer, got, want)
+		}
+	}
+}
+
 func TestOperatesOnTheWorktreesOfARepository(t *testing.T) {
 	t.Parallel()
 

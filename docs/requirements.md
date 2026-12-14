@@ -15,6 +15,7 @@ On names and clones, with `--repo` for each repository shown:
 
 - `f` fetches, shows `log -p`, and offers to `take`, going on when a repository fails; `l` and `t` start from log and take
 - `t` and `x` (`remove`) ask first, `y` runs the operation and `f` runs it with `--force`. take names the branch and repository the commits go onto
+- take can go into a new worktree instead: `w` (`W` with `--force`) runs `git-wit add NAME` in each repository and `take --repo <worktree>` there, then offers to push each worktree to a pull request as `P` on worktrees does, suggesting NAME as the branch. A repository that fails is left out
 - `u` updates, `s` sends
 - `r` runs `chelly run --handoff NAME` on a name, or `chelly run` in the clone, with a profile and workspace chosen in a menu
 
