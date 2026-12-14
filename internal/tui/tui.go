@@ -119,6 +119,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.listed(msg)
 	case finishedMsg:
 		m.status = msg.status
+		if m.reposAsked {
+			return m, tea.Batch(m.listCmd(), m.reposCmd())
+		}
 
 		return m, m.listCmd()
 	case reposMsg:
@@ -225,6 +228,10 @@ func (m Model) screenKey(key string) (Model, tea.Cmd, bool) {
 		next, cmd := m.nextView()
 
 		return next, cmd, true
+	case "g":
+		if m.view == viewRepos {
+			return m, m.getRepo(), true
+		}
 	}
 
 	next, ok := m.filterStart(key)

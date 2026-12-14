@@ -116,8 +116,10 @@ func TestMain(m *testing.M) {
 			"[ -z \"$CHELLY_HANDOFF_AGENT_CONTAINER\" ] || printf '%s\\n' \"$*\" >> \"$d/agent\"\n" +
 			"[ \"$CHELLY_HANDOFF_AGENT_CONTAINER\" != gone ] || exit 4\n" +
 			"case \"$*\" in 'handoff list --all --json') echo hook >&2; cat \"$d/list.json\" ;; *failing*) exit 3 ;; esac\n",
-		fakeGH:  "#!/bin/sh\ncat \"$(dirname \"$0\")/pulls.json\"\n",
-		fakeGhq: "#!/bin/sh\ncat \"$(dirname \"$0\")/repos\"\n",
+		fakeGH: "#!/bin/sh\ncat \"$(dirname \"$0\")/pulls.json\"\n",
+		// ghq get records its call and adds the repository to the list.
+		fakeGhq: "#!/bin/sh\nd=$(dirname \"$0\")\ncase \"$1\" in list) cat \"$d/repos\" ;;\n" +
+			"*) printf '%s|ghq %s\\n' \"$PWD\" \"$*\" >> \"$d/calls\"; printf '%s\\n' \"$d/$2\" >> \"$d/repos\" ;; esac\n",
 	} {
 		if err := os.WriteFile(path, []byte(script), 0o700); err != nil { //nolint:gosec // an executable on purpose
 			panic(err)
@@ -748,5 +750,25 @@ func TestLeavesAnAgentThatFailsTheList(t *testing.T) {
 
 	if got := string(out); got != "handoff list --all --json\n" {
 		t.Errorf("commands given the agent = %q, want only the failed list", got)
+	}
+}
+
+func TestGetsARepositoryWithGhq(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "topic")
+	fix.input = "got\n\n"
+	model := fix.start()
+	model = settle(model.Update(tab))
+	model = settle(model.Update(tab))
+	model = settle(model.Update(letter("g")))
+
+	cwd, _ := os.Getwd()
+	if got, want := fix.calls(), cwd+"|ghq get got\n"; got != want {
+		t.Errorf("calls = %q, want %q", got, want)
+	}
+
+	if got := screen(model); !strings.Contains(got, filepath.Join(filepath.Dir(fix.log), "got")) {
+		t.Errorf("screen = %q, want the repository got", got)
 	}
 }

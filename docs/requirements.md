@@ -22,6 +22,7 @@ On names and clones, with `--repo` for each repository shown:
 
 The repositories are listed when their view is first shown, starting at the one wharf started in.
 
+- `g` asks for a repository on the terminal and gets it with `ghq get`; the repositories are listed again after every operation
 - space marks repositories; `c` creates a name, asked on the terminal, in the marked ones or else the selected one
 - `p` lists the open pull requests of the selected one with `gh pr list` and creates `<repository>-pr-NUMBER` from the chosen one
 - Creating can go on to run a session, unless it fails

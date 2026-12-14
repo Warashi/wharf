@@ -29,7 +29,21 @@ type reposMsg struct {
 	err   error
 }
 
-const repoHelp = "space mark  c create  p pull requests  /filter  tab view  q quit"
+const repoHelp = "g ghq get  space mark  c create  p pull requests  /filter  tab view  q quit"
+
+// getRepo asks on the terminal what to get and gets it with ghq.
+func (m Model) getRepo() tea.Cmd {
+	ghq := m.opts.Ghq
+
+	return m.terminal("ghq get", func(term *session) error {
+		target := term.ask("repository to get (ghq get):")
+		if target == "" {
+			return errDeclined
+		}
+
+		return term.run("", nil, ghq, "get", target)
+	})
+}
 
 // reposCmd lists the repositories under the ghq roots.
 func (m Model) reposCmd() tea.Cmd {
