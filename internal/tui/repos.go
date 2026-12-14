@@ -29,7 +29,7 @@ type reposMsg struct {
 	err   error
 }
 
-const repoHelp = "g ghq get  w worktrees  space mark  c create  p pull requests  /filter  tab view  q quit"
+const repoHelp = "g ghq get  w worktrees  space mark  c create  p PRs  /filter  tab view  q quit"
 
 // getRepo asks on the terminal what to get and gets it with ghq.
 func (m Model) getRepo() tea.Cmd {

@@ -868,3 +868,22 @@ func TestOperatesOnTheWorktreesOfARepository(t *testing.T) {
 		t.Errorf("screen = %q, want the repositories back with the repository selected", got)
 	}
 }
+
+func TestFitsTheHelpOfEveryViewIn80Columns(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "topic")
+	fix.opts.Repo = fix.owners[0]
+	writeFile(t, filepath.Join(filepath.Dir(fix.log), "wits.json"), "[]")
+
+	model := fix.start()
+
+	for _, key := range []tea.KeyPressMsg{tab, tab, tab, letter("w")} {
+		lines := strings.Split(screen(model), "\n")
+		if help := lines[len(lines)-1]; runewidth.StringWidth(help) > 80 {
+			t.Errorf("help %q is wider than 80", help)
+		}
+
+		model = settle(model.Update(key))
+	}
+}
