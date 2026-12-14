@@ -40,6 +40,7 @@ type entry struct {
 const (
 	handoffCommand = "handoff"
 	runCommand     = "run"
+	repoFlag       = "--repo"
 )
 
 const help = "f fetch  l log  t take  u update  s send  x rm  r run  /filter  tab view  q quit"
@@ -96,7 +97,7 @@ func (m Model) cloneRows() []row {
 
 		if entry.Owner != "" {
 			current.owners = []string{entry.Owner}
-			current.target = []string{"--repo", entry.Owner, entry.Name}
+			current.target = []string{repoFlag, entry.Owner, entry.Name}
 		}
 
 		rows = append(rows, current)
@@ -145,7 +146,7 @@ func (m Model) nameRows() []row {
 		// The repositories shown, not --every-repo, which would look them
 		// up again with an agent and could find others than those asked about.
 		for _, owner := range owners {
-			current.target = append(current.target, "--repo", owner)
+			current.target = append(current.target, repoFlag, owner)
 		}
 
 		if current.target != nil {

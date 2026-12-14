@@ -25,6 +25,8 @@ import (
 	"github.com/mattn/go-runewidth"
 )
 
+const branchColumn = "BRANCH"
+
 const (
 	columnGap = 2
 	shortHead = 12
@@ -38,9 +40,11 @@ func (m Model) View() tea.View {
 
 	switch m.view {
 	case viewClones:
-		title, header = "handoff clones", []string{"REPO", "NAME", "STATE", "HEAD", "BRANCH"}
+		title, header = "handoff clones", []string{"REPO", "NAME", "STATE", "HEAD", branchColumn}
 	case viewRepos:
 		title, header, bottomHelp = "repositories under the ghq roots", []string{"  REPOSITORY", "HANDOFFS"}, repoHelp
+	case viewWits:
+		title, header, bottomHelp = "worktrees of "+m.witRepo, []string{"MEMO", branchColumn, "HEAD", "PATH"}, witHelp
 	case viewNames:
 	}
 
@@ -85,12 +89,12 @@ func (m Model) View() tea.View {
 
 func (m Model) table(header []string, rows []row) []string {
 	switch {
-	case m.entries == nil, m.view == viewRepos && m.repos == nil:
+	case m.entries == nil, m.view == viewRepos && m.repos == nil, m.view == viewWits && m.wits == nil:
 		return []string{"loading"}
 	case len(rows) == 0 && m.filter != "":
 		return []string{"no rows match /" + m.filter}
 	case len(rows) == 0:
-		return []string{"no clones"}
+		return []string{"nothing to show"}
 	}
 
 	cells := [][]string{header}

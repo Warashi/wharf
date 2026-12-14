@@ -29,7 +29,7 @@ type reposMsg struct {
 	err   error
 }
 
-const repoHelp = "g ghq get  space mark  c create  p pull requests  /filter  tab view  q quit"
+const repoHelp = "g ghq get  w worktrees  space mark  c create  p pull requests  /filter  tab view  q quit"
 
 // getRepo asks on the terminal what to get and gets it with ghq.
 func (m Model) getRepo() tea.Cmd {
@@ -101,6 +101,7 @@ var repoKeys = map[string]func(Model, row) (Model, tea.Cmd){
 	},
 	"c": createInMarked,
 	"p": func(m Model, selected row) (Model, tea.Cmd) { return m.listPulls(selected.key) },
+	"w": openWits,
 }
 
 // createInMarked creates one name in the marked repositories, or else in
@@ -114,7 +115,7 @@ func createInMarked(model Model, selected row) (Model, tea.Cmd) { //nolint:unpar
 	args := make([]string, 0, 2*len(repos)) //nolint:mnd // --repo and the repository
 	for _, repo := range model.repos {
 		if slices.Contains(repos, repo) {
-			args = append(args, "--repo", repo)
+			args = append(args, repoFlag, repo)
 		}
 	}
 

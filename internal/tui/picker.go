@@ -118,13 +118,13 @@ func (m Model) pickPull(msg pullsMsg) Model {
 	}
 
 	m.picker = &picker{
-		title: "pull requests of " + msg.repo, header: []string{"#", "TITLE", "AUTHOR", "BRANCH", ""}, rows: rows,
+		title: "pull requests of " + msg.repo, header: []string{"#", "TITLE", "AUTHOR", branchColumn, ""}, rows: rows,
 		cursor: 0,
 		done: func(model Model, picked int) (Model, tea.Cmd) {
 			number := strconv.Itoa(msg.pulls[picked].Number)
 			// Named here rather than by chelly so that the session can be started on it.
 			name := filepath.Base(msg.repo) + "-pr-" + number
-			model.menu = model.createMenu("create "+name, name, []string{"--pr", number, "--repo", msg.repo})
+			model.menu = model.createMenu("create "+name, name, []string{"--pr", number, repoFlag, msg.repo})
 
 			return model, nil
 		},

@@ -26,3 +26,12 @@ The repositories are listed when their view is first shown, starting at the one 
 - space marks repositories; `c` creates a name, asked on the terminal, in the marked ones or else the selected one
 - `p` lists the open pull requests of the selected one with `gh pr list` and creates `<repository>-pr-NUMBER` from the chosen one
 - Creating can go on to run a session, unless it fails
+- `w` shows the worktrees of the selected one
+
+### Worktrees
+
+The worktrees of one repository from `git-wit ls --json`; tab goes back to the repositories.
+
+- `a` asks for a memo and runs `git-wit add`
+- `x` asks before `git-wit rm`, `f` adds `--force`
+- `P` pushes the branch of the worktree with `git push -u origin` and runs `gh pr create` on the terminal. A detached HEAD first gets a branch, asked on the terminal, with `git switch -c`

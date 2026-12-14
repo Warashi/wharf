@@ -28,10 +28,12 @@ import (
 
 // Options configures the screen.
 type Options struct {
-	// Chelly, GH, and Ghq are the executables the screen runs.
+	// Chelly, GH, Ghq, GitWit, and Git are the executables the screen runs.
 	Chelly string
 	GH     string
 	Ghq    string
+	GitWit string
+	Git    string
 	// Repo is the repository the screen was started in, whose pull requests
 	// it lists; empty outside a repository.
 	Repo string
@@ -63,6 +65,8 @@ const (
 	viewNames view = iota
 	viewClones
 	viewRepos
+	// viewWits is opened from a repository and left with tab.
+	viewWits
 )
 
 // Model is the state of the screen. The selection is the key of a row, not
@@ -75,6 +79,9 @@ type Model struct {
 	// reposAsked is set once the repositories are being found.
 	reposAsked bool
 	marked     []string
+	// wits are the worktrees of witRepo.
+	wits    []wit
+	witRepo string
 	// filter narrows the rows; filtering means it takes the keys typed.
 	filter    string
 	filtering bool
@@ -94,7 +101,8 @@ func New(opts Options) Model {
 	}
 
 	return Model{
-		opts: opts, agentEnv: nil, entries: nil, repos: nil, reposAsked: false, marked: nil, filter: "",
+		opts: opts, agentEnv: nil, entries: nil, repos: nil, reposAsked: false, marked: nil, wits: nil, witRepo: "",
+		filter:    "",
 		filtering: false, view: viewNames, selected: "", menu: nil, picker: nil, status: "", width: 0, height: 0,
 	}
 }
@@ -119,11 +127,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.listed(msg)
 	case finishedMsg:
 		m.status = msg.status
-		if m.reposAsked {
-			return m, tea.Batch(m.listCmd(), m.reposCmd())
-		}
 
-		return m, m.listCmd()
+		return m, m.reloadCmd()
+	case witsMsg:
+		return m.listedWits(msg), nil
 	case reposMsg:
 		m.repos = append([]string{}, msg.repos...)
 		if msg.err != nil {
@@ -197,12 +204,7 @@ func (m Model) key(key string) (Model, tea.Cmd) {
 		return move(m), nil
 	}
 
-	keys := rowKeys
-	if m.view == viewRepos {
-		keys = repoKeys
-	}
-
-	if run, ok := keys[key]; ok {
+	if run, ok := m.rowKeys()[key]; ok {
 		current, ok := m.current()
 		if !ok {
 			m.status = "no clone selected"
@@ -219,6 +221,19 @@ func (m Model) key(key string) (Model, tea.Cmd) {
 	return m, nil
 }
 
+// rowKeys are the keys on the rows of the view.
+func (m Model) rowKeys() map[string]func(Model, row) (Model, tea.Cmd) {
+	switch m.view {
+	case viewRepos:
+		return repoKeys
+	case viewWits:
+		return witKeys
+	case viewNames, viewClones:
+	}
+
+	return rowKeys
+}
+
 // screenKey handles the keys that work on the screen, not on a row.
 func (m Model) screenKey(key string) (Model, tea.Cmd, bool) {
 	switch key {
@@ -231,6 +246,10 @@ func (m Model) screenKey(key string) (Model, tea.Cmd, bool) {
 	case "g":
 		if m.view == viewRepos {
 			return m, m.getRepo(), true
+		}
+	case "a":
+		if m.view == viewWits {
+			return m, m.addWit(), true
 		}
 	}
 
@@ -261,6 +280,8 @@ func (m Model) rows() []row {
 		return m.filtered(m.cloneRows())
 	case viewRepos:
 		return m.filtered(m.repoRows())
+	case viewWits:
+		return m.filtered(m.witRows())
 	case viewNames:
 	}
 
@@ -290,6 +311,20 @@ func (m Model) move(delta int) Model {
 	return m
 }
 
+// reloadCmd reads again what the views show after an operation.
+func (m Model) reloadCmd() tea.Cmd {
+	cmds := []tea.Cmd{m.listCmd()}
+	if m.reposAsked {
+		cmds = append(cmds, m.reposCmd())
+	}
+
+	if m.view == viewWits {
+		cmds = append(cmds, m.witsCmd())
+	}
+
+	return tea.Batch(cmds...)
+}
+
 // nextView switches the view and finds the repositories the first time
 // their view is shown.
 func (m Model) nextView() (Model, tea.Cmd) {
@@ -305,8 +340,14 @@ func (m Model) nextView() (Model, tea.Cmd) {
 
 // switchView goes from names to clones, keeping the selection on the
 // name, then to the repositories, starting at the one the screen started
-// in, and back to the names.
+// in, and back to the names. The worktrees go back to their repository.
 func (m Model) switchView() Model {
+	if m.view == viewWits {
+		m.view, m.selected = viewRepos, m.witRepo
+
+		return m
+	}
+
 	current, _ := m.current()
 	m.view = (m.view + 1) % (viewRepos + 1)
 
@@ -321,7 +362,7 @@ func (m Model) switchView() Model {
 		}
 	case viewRepos:
 		m.selected = m.opts.Repo
-	case viewNames:
+	case viewNames, viewWits:
 		m.selected = ""
 	}
 

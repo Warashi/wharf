@@ -63,7 +63,8 @@ func newFixture(t *testing.T, names ...string) *fixture {
 	fix := &fixture{
 		t: t, owners: nil, list: filepath.Join(dir, "list.json"), log: filepath.Join(dir, "calls"), input: "\n",
 		opts: tui.Options{
-			Chelly: filepath.Join(dir, "chelly"), GH: filepath.Join(dir, "gh"), Ghq: filepath.Join(dir, "ghq"), Repo: "",
+			Chelly: filepath.Join(dir, "chelly"), GH: filepath.Join(dir, "gh"), Ghq: filepath.Join(dir, "ghq"),
+			GitWit: filepath.Join(dir, "git-wit"), Git: filepath.Join(dir, "git"), Repo: "",
 			Profiles: nil, Workspaces: nil, Exec: nil, StartAgent: nil,
 		},
 	}
@@ -83,7 +84,10 @@ func newFixture(t *testing.T, names ...string) *fixture {
 	fix.setList(names...)
 	fix.setRepos(fix.owners...)
 
-	for link, target := range map[string]string{fix.opts.Chelly: fakeChelly, fix.opts.GH: fakeGH, fix.opts.Ghq: fakeGhq} {
+	for link, target := range map[string]string{
+		fix.opts.Chelly: fakeChelly, fix.opts.GH: fakeGH, fix.opts.Ghq: fakeGhq, fix.opts.GitWit: fakeGitWit,
+		fix.opts.Git: fakeGit,
+	} {
 		if err := os.Symlink(target, link); err != nil {
 			t.Fatal(err)
 		}
@@ -97,7 +101,7 @@ func newFixture(t *testing.T, names ...string) *fixture {
 // fakeChelly records its calls in the directory it is linked from, and
 // lists the clones there. It is written once before the tests: writing an
 // executable while parallel tests fork can fail its exec with ETXTBSY.
-var fakeChelly, fakeGH, fakeGhq string
+var fakeChelly, fakeGH, fakeGhq, fakeGitWit, fakeGit string
 
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "wharf-tui")
@@ -111,12 +115,26 @@ func TestMain(m *testing.M) {
 
 	fakeGhq = filepath.Join(dir, "ghq")
 
+	fakeGitWit = filepath.Join(dir, "git-wit")
+
+	fakeGit = filepath.Join(dir, "git")
+
+	record := "printf '%s|%s %s\\n' \"$PWD\" \"$(basename \"$0\")\" \"$*\" >> \"$d/calls\""
+
 	for path, script := range map[string]string{
 		fakeChelly: "#!/bin/sh\nd=$(dirname \"$0\")\nprintf '%s|%s\\n' \"$PWD\" \"$*\" >> \"$d/calls\"\n" +
 			"[ -z \"$CHELLY_HANDOFF_AGENT_CONTAINER\" ] || printf '%s\\n' \"$*\" >> \"$d/agent\"\n" +
 			"[ \"$CHELLY_HANDOFF_AGENT_CONTAINER\" != gone ] || exit 4\n" +
 			"case \"$*\" in 'handoff list --all --json') echo hook >&2; cat \"$d/list.json\" ;; *failing*) exit 3 ;; esac\n",
-		fakeGH: "#!/bin/sh\ncat \"$(dirname \"$0\")/pulls.json\"\n",
+		fakeGH: "#!/bin/sh\nd=$(dirname \"$0\")\n" +
+			"case \"$1 $2\" in 'pr list') cat \"$d/pulls.json\" ;; *) " + record + " ;; esac\n",
+		// git-wit add records its call and prints the output of a hook before
+		// the ID and path of the worktree it makes.
+		fakeGitWit: "#!/bin/sh\nd=$(dirname \"$0\")\ncase \"$1\" in ls) cat \"$d/wits.json\" ;;\n" +
+			"add) " + record + "; mkdir -p \"$d/wit-$2\"; echo hook; printf 'ID-%s\\t%s\\n' \"$2\" \"$d/wit-$2\" ;;\n" +
+			"*) " + record + " ;; esac\n",
+		// git records what changes a repository and leaves the rest to git.
+		fakeGit: "#!/bin/sh\nd=$(dirname \"$0\")\ncase \"$1\" in switch|push) " + record + " ;; *) exec git \"$@\" ;; esac\n",
 		// ghq get records its call and adds the repository to the list.
 		fakeGhq: "#!/bin/sh\nd=$(dirname \"$0\")\ncase \"$1\" in list) cat \"$d/repos\" ;;\n" +
 			"*) printf '%s|ghq %s\\n' \"$PWD\" \"$*\" >> \"$d/calls\"; printf '%s\\n' \"$d/$2\" >> \"$d/repos\" ;; esac\n",
@@ -261,7 +279,8 @@ func TestQuitKeys(t *testing.T) {
 
 	for _, key := range []tea.KeyPressMsg{letter("q"), press('c', "", tea.ModCtrl)} {
 		opts := tui.Options{
-			Chelly: "", GH: "", Ghq: "", Repo: "", Profiles: nil, Workspaces: nil, Exec: nil, StartAgent: nil,
+			Chelly: "", GH: "", Ghq: "", GitWit: "", Git: "", Repo: "", Profiles: nil, Workspaces: nil, Exec: nil,
+			StartAgent: nil,
 		}
 
 		_, cmd := tui.New(opts).Update(key)
@@ -770,5 +789,60 @@ func TestGetsARepositoryWithGhq(t *testing.T) {
 
 	if got := screen(model); !strings.Contains(got, filepath.Join(filepath.Dir(fix.log), "got")) {
 		t.Errorf("screen = %q, want the repository got", got)
+	}
+}
+
+func TestOperatesOnTheWorktreesOfARepository(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "topic")
+	fix.opts.Repo = fix.owners[0]
+	wit := filepath.Join(filepath.Dir(fix.log), "wit-made")
+
+	if err := os.MkdirAll(wit, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	writeFile(t, filepath.Join(filepath.Dir(fix.log), "wits.json"), `[{"id":"0193","created_at":"2026-12-15T00:00:00Z",`+
+		`"path":"`+wit+`","memo":"topic memo","branch":null,"head":"abc1234",`+
+		`"pr_number":null,"state":null,"integrated":false}]`)
+
+	model := fix.start()
+	model = settle(model.Update(tab))
+	model = settle(model.Update(tab))
+	model = settle(model.Update(letter("w")))
+
+	if got := screen(model); !strings.Contains(got, "> topic memo") || !strings.Contains(got, fix.owners[0]) {
+		t.Fatalf("screen = %q, want the worktrees of the repository", got)
+	}
+
+	for key, input := range map[string]string{"a": "new memo\n\n", "x": "f\n\n", "P": "feat\n\n"} {
+		fix.input = input
+		model = settle(model.Update(letter(key)))
+	}
+
+	want := map[string]bool{
+		fix.owners[0] + "|git-wit add new memo\n":    true,
+		fix.owners[0] + "|git-wit rm 0193 --force\n": true,
+		wit + "|git switch -c feat\n":                true,
+		wit + "|git push -u origin feat\n":           true,
+		wit + "|gh pr create\n":                      true,
+	}
+
+	for line := range strings.Lines(fix.calls()) {
+		if !want[line] {
+			t.Errorf("unexpected call %q", line)
+		}
+
+		delete(want, line)
+	}
+
+	for line := range want {
+		t.Errorf("missing call %q", line)
+	}
+
+	model = settle(model.Update(tab))
+	if got := screen(model); !strings.Contains(got, "> "+"  "+fix.owners[0]) {
+		t.Errorf("screen = %q, want the repositories back with the repository selected", got)
 	}
 }

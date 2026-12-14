@@ -43,7 +43,7 @@ type script func(*session) error
 
 // session is the terminal a script runs on.
 type session struct {
-	chellyPath string
+	opts Options
 	// agentEnv goes to the chelly handoff commands only: a session started
 	// with chelly run must not see the agent.
 	agentEnv []string
@@ -60,11 +60,17 @@ func (s *session) chelly(dir string, args ...string) error {
 		env = s.agentEnv
 	}
 
-	return s.run(dir, env, s.chellyPath, args...)
+	return s.run(dir, env, s.opts.Chelly, args...)
 }
 
 // run runs program in dir with env added to the environment.
 func (s *session) run(dir string, env []string, program string, args ...string) error {
+	return s.command(dir, env, program, args...).Run() //nolint:wrapcheck // shown as the result of the script
+}
+
+// command shows program and its arguments and returns it to run in dir on
+// the terminal.
+func (s *session) command(dir string, env []string, program string, args ...string) *exec.Cmd {
 	_, _ = fmt.Fprintf(s.out, "$ %s %s\n", filepath.Base(program), strings.Join(args, " "))
 
 	cmd := exec.CommandContext(context.Background(), program, args...) //nolint:gosec // the programs of Options
@@ -78,7 +84,7 @@ func (s *session) run(dir string, env []string, program string, args ...string) 
 		cmd.Stdin = file
 	}
 
-	return cmd.Run() //nolint:wrapcheck // shown as the result of the script
+	return cmd
 }
 
 // ask prints a question and returns the answer.
@@ -94,7 +100,7 @@ func (s *session) ask(question string) string {
 // was declined, which the user has just seen.
 func (m Model) terminal(title string, run script) tea.Cmd {
 	command := &terminalCommand{
-		chelly: m.opts.Chelly, agentEnv: m.agentEnv, run: run, in: nil, out: io.Discard, err: io.Discard,
+		opts: m.opts, agentEnv: m.agentEnv, run: run, in: nil, out: io.Discard, err: io.Discard,
 	}
 
 	return m.opts.Exec(command, func(err error) tea.Msg {
@@ -110,7 +116,7 @@ func (m Model) terminal(title string, run script) tea.Cmd {
 }
 
 type terminalCommand struct {
-	chelly   string
+	opts     Options
 	agentEnv []string
 	run      script
 	in       io.Reader
@@ -124,7 +130,7 @@ func (c *terminalCommand) SetStderr(w io.Writer) { c.err = w }
 
 func (c *terminalCommand) Run() error {
 	terminal := &session{
-		chellyPath: c.chelly, agentEnv: c.agentEnv, in: c.in, line: bufio.NewReader(c.in), out: c.out, err: c.err,
+		opts: c.opts, agentEnv: c.agentEnv, in: c.in, line: bufio.NewReader(c.in), out: c.out, err: c.err,
 	}
 
 	err := c.run(terminal)

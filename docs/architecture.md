@@ -22,6 +22,7 @@ The files of `internal/tui` are split by what they show or run, so that a view a
 | `filter.go`   | The filter of the rows                                                |
 | `handoff.go`  | The handoff list and the keys on names and clones                     |
 | `repos.go`    | The ghq list and the keys on repositories                             |
+| `wits.go`     | The git-wit list, the keys on worktrees, and pushing them to a pull request |
 | `picker.go`   | Choosing a pull request                                               |
 | `menu.go`     | The popup choosing the profile and workspace of a session             |
 | `terminal.go` | Scripts: commands and questions run on the terminal handed over       |

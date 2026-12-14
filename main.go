@@ -46,8 +46,8 @@ func run(ctx context.Context) error {
 
 	//nolint:wrapcheck // Run says what failed
 	return tui.Run(ctx, tui.Options{
-		Chelly: "chelly", GH: "gh", Ghq: "ghq", Repo: startRepo(ctx), Profiles: nil, Workspaces: nil, Exec: nil,
-		StartAgent: nil,
+		Chelly: "chelly", GH: "gh", Ghq: "ghq", GitWit: "git-wit", Git: "git", Repo: startRepo(ctx),
+		Profiles: nil, Workspaces: nil, Exec: nil, StartAgent: nil,
 	})
 }
 
