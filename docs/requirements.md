@@ -2,4 +2,26 @@
 
 ## `wharf`
 
-A full-screen view that fails without a terminal on stdin and stdout. `q` and `ctrl+c` quit.
+A full-screen view of the handoffs of `chelly handoff list --all --json` by name and by clone, and of the repositories `ghq list --full-path` prints with their handoffs; tab goes through them. Every operation runs ghq, chelly, git, or gh, so whether it applies is left to them. Fails without a terminal on stdin and stdout. `q` and `ctrl+c` quit.
+
+- Operations hand the terminal over and wait for Enter afterwards, unless a question was declined. Questions and names are asked on that terminal, not on the screen
+- The list of handoffs is read again after every operation. The selected row is kept by its key (the name, the clone, or the repository) and the first row is selected once it is gone
+- The selected row is marked with `>` and shown in reverse video across the width. Names, branches, titles, and output are drawn without control characters and cut to the terminal width
+- `/` filters the rows of every view to those with a cell containing the typed text, ignoring case, and the keys work on the rows shown; while typing, keys go into the filter, enter keeps it, and esc, then or later, clears it
+
+### Handoffs
+
+On names and clones, with `--repo` for each repository shown:
+
+- `f` fetches, shows `log -p`, and offers to `take`, going on when a repository fails; `l` and `t` start from log and take
+- `t` and `x` (`remove`) ask first, `y` runs the operation and `f` runs it with `--force`. take names the branch and repository the commits go onto
+- `u` updates, `s` sends
+- `r` runs `chelly run --handoff NAME` on a name, or `chelly run` in the clone, with a profile and workspace chosen in a menu
+
+### Repositories
+
+The repositories are listed when their view is first shown, starting at the one wharf started in.
+
+- space marks repositories; `c` creates a name, asked on the terminal, in the marked ones or else the selected one
+- `p` lists the open pull requests of the selected one with `gh pr list` and creates `<repository>-pr-NUMBER` from the chosen one
+- Creating can go on to run a session, unless it fails

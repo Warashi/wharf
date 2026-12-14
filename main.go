@@ -23,6 +23,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
+	"strings"
 
 	"github.com/Warashi/wharf/internal/tui"
 	"golang.org/x/term"
@@ -42,5 +44,19 @@ func run(ctx context.Context) error {
 		return errNoTerminal
 	}
 
-	return tui.Run(ctx, tui.Options{}) //nolint:wrapcheck // Run says what failed
+	//nolint:wrapcheck // Run says what failed
+	return tui.Run(ctx, tui.Options{
+		Chelly: "chelly", GH: "gh", Ghq: "ghq", Repo: startRepo(ctx), Profiles: nil, Workspaces: nil, Exec: nil,
+		StartAgent: nil,
+	})
+}
+
+// startRepo returns the repository the screen starts in, or "" outside one.
+func startRepo(ctx context.Context) string {
+	out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return ""
+	}
+
+	return strings.TrimSpace(string(out))
 }
