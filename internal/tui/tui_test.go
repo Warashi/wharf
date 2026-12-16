@@ -383,7 +383,7 @@ func TestRemoveAsksFirst(t *testing.T) {
 	}
 }
 
-func TestRunsANameAsASessionOrInOneClone(t *testing.T) {
+func TestRunsTheNameOfANameOrAClone(t *testing.T) {
 	t.Parallel()
 
 	fix := newFixture(t, "topic")
@@ -406,8 +406,7 @@ func TestRunsANameAsASessionOrInOneClone(t *testing.T) {
 	settle(model.Update(letter("r")))
 
 	cwd, _ := os.Getwd()
-	clone := filepath.Join(filepath.Dir(fix.owners[0]), "clones", "repo", "topic")
-	want := cwd + "|run --profile work --workspace notes --handoff topic\n" + clone + "|run\n"
+	want := cwd + "|run --profile work --workspace notes --handoff topic\n" + cwd + "|run --handoff topic\n"
 
 	if got := fix.calls(); got != want {
 		t.Errorf("calls = %q, want %q", got, want)

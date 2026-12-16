@@ -134,7 +134,7 @@ func (m Model) createMenu(title, name string, createArgs []string) *menu {
 					return err
 				}
 
-				return term.chelly("", slices.Concat([]string{runCommand}, flags, []string{"--handoff", name})...)
+				return term.chelly("", slices.Concat([]string{runCommand}, flags, []string{handoffFlag, name})...)
 			})
 		}
 	}

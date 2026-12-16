@@ -41,6 +41,7 @@ const (
 	handoffCommand = "handoff"
 	runCommand     = "run"
 	repoFlag       = "--repo"
+	handoffFlag    = "--handoff"
 )
 
 const help = "f fetch  l log  t take  u update  s send  x rm  r run  /filter  tab view  q quit"
@@ -92,7 +93,9 @@ func (m Model) cloneRows() []row {
 		current := row{
 			key:   entry.Clone,
 			cells: []string{entry.Repo, entry.Name, entry.State, short(entry.Head), entry.Branch},
-			name:  entry.Name, owners: nil, target: nil, runDir: entry.Clone, runArgs: nil,
+			// The clone is in a volume only containers see, so a session on it
+			// is that of its name.
+			name: entry.Name, owners: nil, target: nil, runDir: "", runArgs: []string{handoffFlag, entry.Name},
 		}
 
 		if entry.Owner != "" {
@@ -140,7 +143,7 @@ func (m Model) nameRows() []row {
 
 		current := row{
 			key: name, cells: []string{name, strings.Join(states, ","), strings.Join(repos, " ")},
-			name: name, owners: owners, target: nil, runDir: "", runArgs: []string{"--handoff", name},
+			name: name, owners: owners, target: nil, runDir: "", runArgs: []string{handoffFlag, name},
 		}
 
 		// The repositories shown, not --every-repo, which would look them
