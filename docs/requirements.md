@@ -2,7 +2,7 @@
 
 ## `wharf`
 
-A full-screen view of the handoffs of `chelly handoff list --all --json` by name and by clone, and of the repositories `ghq list --full-path` prints with their handoffs; tab goes through them. Every operation runs ghq, chelly, git, or gh, so whether it applies is left to them. Fails without a terminal on stdin and stdout. `q` and `ctrl+c` quit.
+A full-screen view of the handoffs of `chelly handoff list --all --json` by name and by clone, and of the repositories `ghq list --full-path` prints with their handoffs; tab goes through them. Every operation runs ghq, chelly, git, or gh, so whether it applies is left to them. Fails without a terminal on stdin and stdout. `q` and `ctrl+c` quit. `ctrl+r` reads the lists again as after an operation, to show what changed elsewhere; it is not in the help, which has no room left in 80 columns.
 
 - Operations hand the terminal over and wait for Enter afterwards, unless a question was declined. Questions and names are asked on that terminal, not on the screen
 - The list of handoffs is read again after every operation. The selected row is kept by its key (the name, the clone, or the repository) and the first row is selected once it is gone

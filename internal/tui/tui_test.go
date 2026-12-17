@@ -676,6 +676,33 @@ func TestListsWithoutTheAgentWhenItFailsToStart(t *testing.T) {
 	}
 }
 
+func TestReadsTheListsAgainOnCtrlR(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, "topic")
+	model := fix.start()
+
+	fix.setList("aaa", "topic")
+
+	model = settle(model.Update(press('r', "", tea.ModCtrl)))
+
+	if got := screen(model); !strings.Contains(got, "aaa") {
+		t.Errorf("screen = %q, want the name made elsewhere", got)
+	}
+
+	model = settle(model.Update(tab))
+	model = settle(model.Update(tab))
+
+	late := filepath.Join(filepath.Dir(fix.owners[0]), "late")
+	fix.setRepos(append(fix.owners, late)...)
+
+	model = settle(model.Update(press('r', "", tea.ModCtrl)))
+
+	if got := screen(model); !strings.Contains(got, late) {
+		t.Errorf("screen = %q, want the repository got elsewhere", got)
+	}
+}
+
 func TestFindsTheRepositoriesWhenTheirViewIsShown(t *testing.T) {
 	t.Parallel()
 

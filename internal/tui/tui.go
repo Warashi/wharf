@@ -243,6 +243,8 @@ func (m Model) screenKey(key string) (Model, tea.Cmd, bool) {
 		next, cmd := m.nextView()
 
 		return next, cmd, true
+	case "ctrl+r":
+		return m, m.reloadCmd(), true
 	case "g":
 		if m.view == viewRepos {
 			return m, m.getRepo(), true
@@ -311,7 +313,8 @@ func (m Model) move(delta int) Model {
 	return m
 }
 
-// reloadCmd reads again what the views show after an operation.
+// reloadCmd reads again what the views show, after an operation or when
+// asked.
 func (m Model) reloadCmd() tea.Cmd {
 	cmds := []tea.Cmd{m.listCmd()}
 	if m.reposAsked {
